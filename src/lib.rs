@@ -442,6 +442,21 @@ pub fn unwrap_drop_key(wrapping_key: &[u8], wrapped: &[u8]) -> Result<Vec<u8>, J
     to_js(bindings::unwrap_drop_key_impl(wrapping_key, wrapped).map(drain))
 }
 
+/// Encrypt a drop payload into the canonical drop blob (#266). Pads
+/// internally.
+#[wasm_bindgen]
+pub fn encrypt_drop_blob(drop_key: &[u8], payload: &[u8]) -> Result<Vec<u8>, JsError> {
+    to_js(bindings::encrypt_drop_blob_impl(drop_key, payload))
+}
+
+/// Decrypt and unpad a drop blob written by any client (#266). The error
+/// message starts with `padding invalid` when the blob authenticated but
+/// its padding didn't parse.
+#[wasm_bindgen]
+pub fn decrypt_drop_blob(drop_key: &[u8], blob: &[u8]) -> Result<Vec<u8>, JsError> {
+    to_js(bindings::decrypt_drop_blob_impl(drop_key, blob).map(drain))
+}
+
 #[wasm_bindgen]
 pub fn generate_bip39_mnemonic() -> String {
     bindings::generate_bip39_mnemonic_impl()
