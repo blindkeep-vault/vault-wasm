@@ -611,16 +611,24 @@ pub fn decrypt_granted_item(
 }
 
 /// Prepare registration key material.
-/// Returns {auth_key_hex, public_key, encrypted_private_key, client_salt, master_key}.
+/// Returns {auth_key_hex, public_key, encrypted_private_key, client_salt,
+/// encrypted_master_key, master_key}.
 #[wasm_bindgen]
 pub fn prepare_registration(password: &str) -> Result<JsValue, JsError> {
-    let (auth_key_hex, public_key, encrypted_private_key, client_salt, master_key) =
-        to_js(client_ops::prepare_registration_impl(password))?;
+    let (
+        auth_key_hex,
+        public_key,
+        encrypted_private_key,
+        client_salt,
+        encrypted_master_key,
+        master_key,
+    ) = to_js(client_ops::prepare_registration_impl(password))?;
     to_js_val(json_to_js(&serde_json::json!({
         "auth_key_hex": auth_key_hex,
         "public_key": public_key,
         "encrypted_private_key": encrypted_private_key,
         "client_salt": client_salt,
+        "encrypted_master_key": encrypted_master_key,
         "master_key": drain(master_key),
     })))
 }
@@ -789,10 +797,15 @@ pub fn prepare_will_payload(
 pub fn decrypt_private_key_from_master(
     master_key: &[u8],
     encrypted_private_key: &[u8],
+    user_id: &str,
 ) -> Result<Vec<u8>, JsError> {
     to_js(
-        client_ops::decrypt_private_key_from_master_impl(master_key, encrypted_private_key)
-            .map(drain),
+        client_ops::decrypt_private_key_from_master_impl(
+            master_key,
+            encrypted_private_key,
+            user_id,
+        )
+        .map(drain),
     )
 }
 
