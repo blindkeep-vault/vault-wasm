@@ -17,8 +17,10 @@ wasm-bindgen = "0.2"
 serde-wasm-bindgen = "0.6"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-chrono = { version = "0.4", features = ["serde"] }
 getrandom = { version = "0.2", features = ["js"] }
+# vault-core reads the clock through `time`, which needs the browser clock on
+# wasm32-unknown-unknown; without this, `OffsetDateTime::now_utc` panics (#376).
+time = { version = "0.3", features = ["wasm-bindgen"] }
 rand = "0.8"
 x25519-dalek = { version = "2", features = ["static_secrets"] }
 uuid = { version = "1", features = ["js"] }
