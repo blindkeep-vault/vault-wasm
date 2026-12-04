@@ -226,6 +226,62 @@ pub fn unwrap_grant_key(
 }
 
 // ---------------------------------------------------------------------------
+// X-Wing key wrapping (#299, SPECIFICATION.md §7.10)
+// ---------------------------------------------------------------------------
+//
+// `context_kind` is `grant`, `will` or `inbox`, and `context_id` the grant's
+// target ID, the will owner's user ID or the inbox ID. A wrapped key opens
+// only under the context it was wrapped with.
+
+/// The X-Wing public key to publish for a master key: 1,216 bytes.
+#[wasm_bindgen]
+pub fn xwing_public_key(master_key: &[u8]) -> Result<Vec<u8>, JsError> {
+    to_js(bindings::xwing_public_key_impl(master_key))
+}
+
+/// Wrap an item key to an X-Wing public key.
+/// Returns {kem_ciphertext: 1,120 bytes, wrapped_key: nonce||ciphertext}.
+#[wasm_bindgen]
+pub fn wrap_key_xwing(
+    item_key: &[u8],
+    recipient_pubkey: &[u8],
+    context_kind: &str,
+    context_id: &str,
+) -> Result<JsValue, JsError> {
+    let (ct, wk) = to_js(bindings::wrap_key_xwing_impl(
+        item_key,
+        recipient_pubkey,
+        context_kind,
+        context_id,
+    ))?;
+    to_js_val(json_to_js(&serde_json::json!({
+        "kem_ciphertext": ct,
+        "wrapped_key": wk,
+    })))
+}
+
+/// Unwrap an X-Wing wrapped item key with the recipient's master key.
+#[wasm_bindgen]
+pub fn unwrap_key_xwing(
+    master_key: &[u8],
+    kem_ciphertext: &[u8],
+    wrapped_key: &[u8],
+    context_kind: &str,
+    context_id: &str,
+) -> Result<Vec<u8>, JsError> {
+    to_js(
+        bindings::unwrap_key_xwing_impl(
+            master_key,
+            kem_ciphertext,
+            wrapped_key,
+            context_kind,
+            context_id,
+        )
+        .map(drain),
+    )
+}
+
+// ---------------------------------------------------------------------------
 // Symmetric key wrapping / private key decryption
 // ---------------------------------------------------------------------------
 
