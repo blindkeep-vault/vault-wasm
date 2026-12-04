@@ -281,6 +281,68 @@ pub fn unwrap_key_xwing(
     )
 }
 
+/// Wrap a grant to an X-Wing public key with one encapsulation: the main key
+/// (item key or collection key) and the grant's other keys.
+/// `sub_keys` is `[{label: "file" | "item" | "item-file", item_id?, key}]`.
+/// Returns {kem_ciphertext, wrapped_key, sub_keys: [wrapped, ...]} with the
+/// sub-keys in the order given.
+#[wasm_bindgen]
+pub fn wrap_grant_xwing(
+    main_key: &[u8],
+    recipient_pubkey: &[u8],
+    target_id: &str,
+    sub_keys: JsValue,
+) -> Result<JsValue, JsError> {
+    let entries: Vec<bindings::GrantSubKeyEntry> = if sub_keys.is_undefined() || sub_keys.is_null()
+    {
+        Vec::new()
+    } else {
+        serde_wasm_bindgen::from_value(sub_keys).map_err(|e| JsError::new(&e.to_string()))?
+    };
+    let (ct, wk, subs) = to_js(bindings::wrap_grant_xwing_impl(
+        main_key,
+        recipient_pubkey,
+        target_id,
+        &entries,
+    ))?;
+    to_js_val(json_to_js(&serde_json::json!({
+        "kem_ciphertext": ct,
+        "wrapped_key": wk,
+        "sub_keys": subs,
+    })))
+}
+
+/// Open an X-Wing grant with the recipient's master key. `sub_keys` is
+/// `[{label, item_id?, key: wrapped}]`. Returns {main_key, sub_keys: [key,
+/// ...]} in the order given; throws if any key fails to open.
+#[wasm_bindgen]
+pub fn unwrap_grant_xwing(
+    master_key: &[u8],
+    kem_ciphertext: &[u8],
+    wrapped_key: &[u8],
+    target_id: &str,
+    sub_keys: JsValue,
+) -> Result<JsValue, JsError> {
+    let entries: Vec<bindings::GrantSubKeyEntry> = if sub_keys.is_undefined() || sub_keys.is_null()
+    {
+        Vec::new()
+    } else {
+        serde_wasm_bindgen::from_value(sub_keys).map_err(|e| JsError::new(&e.to_string()))?
+    };
+    let (main, subs) = to_js(bindings::unwrap_grant_xwing_impl(
+        master_key,
+        kem_ciphertext,
+        wrapped_key,
+        target_id,
+        &entries,
+    ))?;
+    let subs: Vec<Vec<u8>> = subs.into_iter().map(drain).collect();
+    to_js_val(json_to_js(&serde_json::json!({
+        "main_key": drain(main),
+        "sub_keys": subs,
+    })))
+}
+
 // ---------------------------------------------------------------------------
 // Symmetric key wrapping / private key decryption
 // ---------------------------------------------------------------------------
